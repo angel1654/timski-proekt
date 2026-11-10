@@ -1,0 +1,49 @@
+package mk.ukim.finki.tournament_tracker.model;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import mk.ukim.finki.tournament_tracker.model.enums.MatchStatus;
+import mk.ukim.finki.tournament_tracker.model.enums.SportType;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@Table(name = "matches")
+public class Match {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(nullable = false)
+    private Integer homeScore = 0;
+    @Column(nullable = false)
+    private Integer awayScore = 0;
+    @ManyToOne
+    @JoinColumn(name = "competition_id", nullable = true)
+    private Competition competition;
+    @ManyToOne
+    @JoinColumn(name = "home_team_id", nullable = false)
+    private Team homeTeam;
+    @ManyToOne
+    @JoinColumn(name = "away_team_id", nullable = false)
+    private Team awayTeam;
+    @ManyToOne
+    @JoinColumn(name = "created_by_user_id", nullable = false)
+    private User createdBy;
+    @ManyToOne
+    @JoinColumn(name = "scorekeeper_id", nullable = true)
+    private User scorekeeper;
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private SportType sportType;
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private MatchStatus status;
+    private LocalDateTime scheduledAt;
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
+}
