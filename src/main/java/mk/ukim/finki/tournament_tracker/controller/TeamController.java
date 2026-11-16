@@ -1,0 +1,27 @@
+package mk.ukim.finki.tournament_tracker.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import mk.ukim.finki.tournament_tracker.dto.CreateTeamRequest;
+import mk.ukim.finki.tournament_tracker.dto.TeamResponse;
+import mk.ukim.finki.tournament_tracker.service.TeamService;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/teams")
+@RequiredArgsConstructor
+public class TeamController {
+    private final TeamService teamService;
+
+    @PostMapping
+    public TeamResponse createTeam(@Valid @RequestBody CreateTeamRequest request)
+    {
+        return teamService.createTeam(request);
+    }
+
+    @GetMapping("/{id}")
+    public TeamResponse getTeamById(@PathVariable Long id)
+    {
+        return teamService.getTeamById(id);
+    }
+}

@@ -26,4 +26,11 @@ public class Team {
     @ManyToOne
     @JoinColumn(name = "created_by_user_id", nullable = false)
     private User createdBy;
+
+    public Team(String name, String teamCode, LocalDateTime createdAt, User createdBy) {
+        this.name = name;
+        this.teamCode = teamCode;
+        this.createdAt = createdAt;
+        this.createdBy = createdBy;
+    }
 }
