@@ -1,8 +1,8 @@
 package mk.ukim.finki.tournament_tracker.service;
 
 import lombok.RequiredArgsConstructor;
-import mk.ukim.finki.tournament_tracker.dto.CreateTeamRequest;
-import mk.ukim.finki.tournament_tracker.dto.TeamResponse;
+import mk.ukim.finki.tournament_tracker.dto.team.CreateTeamRequest;
+import mk.ukim.finki.tournament_tracker.dto.team.TeamResponse;
 import mk.ukim.finki.tournament_tracker.model.Team;
 import mk.ukim.finki.tournament_tracker.model.User;
 import mk.ukim.finki.tournament_tracker.repository.TeamRepository;

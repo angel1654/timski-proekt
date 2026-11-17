@@ -2,8 +2,8 @@ package mk.ukim.finki.tournament_tracker.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import mk.ukim.finki.tournament_tracker.dto.CreateUserRequest;
-import mk.ukim.finki.tournament_tracker.dto.UserResponse;
+import mk.ukim.finki.tournament_tracker.dto.user.CreateUserRequest;
+import mk.ukim.finki.tournament_tracker.dto.user.UserResponse;
 import mk.ukim.finki.tournament_tracker.service.UserService;
 import org.springframework.web.bind.annotation.*;
 

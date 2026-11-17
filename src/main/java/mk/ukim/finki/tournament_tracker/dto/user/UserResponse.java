@@ -1,4 +1,4 @@
-package mk.ukim.finki.tournament_tracker.dto;
+package mk.ukim.finki.tournament_tracker.dto.user;
 
 
 import java.time.LocalDateTime;

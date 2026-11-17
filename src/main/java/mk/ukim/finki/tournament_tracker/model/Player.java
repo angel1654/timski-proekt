@@ -21,4 +21,9 @@ public class Player {
     private Team team;
     private Integer shirtNumber;
 
+    public Player(String name, Team team, Integer shirtNumber) {
+        this.name = name;
+        this.team = team;
+        this.shirtNumber = shirtNumber;
+    }
 }

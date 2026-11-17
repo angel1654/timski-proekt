@@ -1,8 +1,8 @@
 package mk.ukim.finki.tournament_tracker.service;
 
 import lombok.RequiredArgsConstructor;
-import mk.ukim.finki.tournament_tracker.dto.CreateUserRequest;
-import mk.ukim.finki.tournament_tracker.dto.UserResponse;
+import mk.ukim.finki.tournament_tracker.dto.user.CreateUserRequest;
+import mk.ukim.finki.tournament_tracker.dto.user.UserResponse;
 import mk.ukim.finki.tournament_tracker.model.User;
 import mk.ukim.finki.tournament_tracker.repository.UserRepository;
 import org.springframework.stereotype.Service;
