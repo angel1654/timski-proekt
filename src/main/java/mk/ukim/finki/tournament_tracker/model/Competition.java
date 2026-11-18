@@ -43,4 +43,17 @@ public class Competition {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    public Competition(String name, SportType sportType, CompetitionStatus competitionStatus, CompetitionVisibility competitionVisibility, String accessCode, Integer pointsPerWin,
+                       Integer pointsPerDraw, Integer pointsPerLoss, User createdBy, LocalDateTime createdAt) {
+        this.name = name;
+        this.sportType = sportType;
+        this.competitionStatus = competitionStatus;
+        this.competitionVisibility = competitionVisibility;
+        this.accessCode = accessCode;
+        this.pointsPerWin = pointsPerWin;
+        this.pointsPerDraw = pointsPerDraw;
+        this.pointsPerLoss = pointsPerLoss;
+        this.createdBy = createdBy;
+        this.createdAt = createdAt;
+    }
 }
