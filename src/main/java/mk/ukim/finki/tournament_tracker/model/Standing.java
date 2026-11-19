@@ -41,4 +41,9 @@ public class Standing {
     private Integer points=0;
     @Column(nullable = false)
     private Integer goalDifference=0;
+
+    public Standing(Competition competition, Team team) {
+        this.competition = competition;
+        this.team = team;
+    }
 }

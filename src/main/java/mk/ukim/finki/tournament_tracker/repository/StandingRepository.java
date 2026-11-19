@@ -9,4 +9,6 @@ import java.util.Optional;
 public interface StandingRepository extends JpaRepository<Standing,Long> {
     List<Standing> findByCompetitionIdOrderByPointsDescGoalDifferenceDescGoalsForDesc(Long competitionId);
     Optional<Standing> findByCompetitionIdAndTeamId(Long competitionId, Long teamId);
+    boolean existsByCompetitionIdAndTeamId(Long competitionId, Long teamId);
+
 }
