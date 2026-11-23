@@ -104,4 +104,28 @@ public class MatchService {
         Match match = matchRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Match does not exist"));
         return mapToResponse(match);
     }
+
+    public MatchResponse startMatch(Long matchId)
+    {
+        Match match = matchRepository.findById(matchId).orElseThrow(() -> new IllegalArgumentException("The match does not exist"));
+        if(match.getStatus()!=MatchStatus.SCHEDULED)
+        {
+            throw new IllegalArgumentException("You can not start the match");
+        }
+        match.setStatus(MatchStatus.LIVE);
+        Match savedMatch =  matchRepository.save(match);
+        return mapToResponse(savedMatch);
+    }
+
+    public MatchResponse finishMatch(Long matchId)
+    {
+        Match match = matchRepository.findById(matchId).orElseThrow(() -> new IllegalArgumentException("The match does not exist"));
+        if(match.getStatus()!=MatchStatus.LIVE)
+        {
+            throw new IllegalArgumentException("Only a LIVE match can be finished");
+        }
+        match.setStatus(MatchStatus.FINISHED);
+        Match savedMatch =  matchRepository.save(match);
+        return mapToResponse(savedMatch);
+    }
 }

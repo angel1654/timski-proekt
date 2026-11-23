@@ -33,4 +33,16 @@ public class MatchController {
     {
         return matchService.getMatchById(matchId);
     }
+
+    @PatchMapping("/{matchId}/start")
+    public MatchResponse startMatch(@PathVariable Long matchId)
+    {
+        return matchService.startMatch(matchId);
+    }
+
+    @PatchMapping("/{matchId}/finish")
+    public MatchResponse finishMatch(@PathVariable Long matchId)
+    {
+        return matchService.finishMatch(matchId);
+    }
 }
