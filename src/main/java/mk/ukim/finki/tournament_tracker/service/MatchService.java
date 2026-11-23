@@ -1,0 +1,107 @@
+package mk.ukim.finki.tournament_tracker.service;
+
+import lombok.RequiredArgsConstructor;
+import mk.ukim.finki.tournament_tracker.dto.match.CreateMatchRequest;
+import mk.ukim.finki.tournament_tracker.dto.match.MatchResponse;
+import mk.ukim.finki.tournament_tracker.model.Competition;
+import mk.ukim.finki.tournament_tracker.model.Match;
+import mk.ukim.finki.tournament_tracker.model.Team;
+import mk.ukim.finki.tournament_tracker.model.User;
+import mk.ukim.finki.tournament_tracker.model.enums.CompetitionStatus;
+import mk.ukim.finki.tournament_tracker.model.enums.MatchStatus;
+import mk.ukim.finki.tournament_tracker.model.enums.SportType;
+import mk.ukim.finki.tournament_tracker.repository.*;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class MatchService {
+    private final MatchRepository matchRepository;
+    private final CompetitionRepository competitionRepository;
+    private final TeamRepository teamRepository;
+    private final UserRepository userRepository;
+    private final StandingRepository standingRepository;
+
+    public MatchResponse createMatch(CreateMatchRequest request)
+    {
+        Team homeTeam = teamRepository.findByTeamCode(request.homeTeamCode()).orElseThrow(() -> new IllegalArgumentException("The home team code does not exist"));
+        Team awayTeam = teamRepository.findByTeamCode(request.awayTeamCode()).orElseThrow(() -> new IllegalArgumentException("The away team code does not exist"));
+        if (homeTeam.getId().equals(awayTeam.getId())) {
+            throw new IllegalArgumentException("Home team and away team cannot be the same");
+        }
+        User user = userRepository.findById(request.createdByUserId()).orElseThrow(() -> new IllegalArgumentException("The user does not exist"));
+        User scorekeeper = null;
+        if(request.scorekeeperId()!=null)
+        {
+            scorekeeper = userRepository.findById(request.scorekeeperId()).orElseThrow(() -> new IllegalArgumentException("Scorekeeper not found"));
+        }
+        Competition competition = null;
+        SportType sportType;
+        if(request.competitionId()!=null)
+        {
+            competition = competitionRepository.findById(request.competitionId()).orElseThrow(() -> new IllegalArgumentException("Competition does not exist"));
+            sportType = competition.getSportType();
+            if (competition.getCompetitionStatus() != CompetitionStatus.ACTIVE) {
+                throw new IllegalArgumentException("Matches can only be created in an ACTIVE competition");
+            }
+            if (!standingRepository.existsByCompetitionIdAndTeamId(competition.getId(), homeTeam.getId()) ||
+                    !standingRepository.existsByCompetitionIdAndTeamId(competition.getId(), awayTeam.getId())) {
+                throw new IllegalArgumentException("Both teams must be registered in the competition");
+            }
+        }
+        else {
+            if (request.sportType() == null) {
+                throw new IllegalArgumentException("Sport type is required for casual matches");
+            }
+            sportType = request.sportType();
+        }
+        Match match = new Match(0,0,competition,homeTeam,awayTeam,user,scorekeeper,sportType, MatchStatus.SCHEDULED,request.scheduledAt(),
+                LocalDateTime.now());
+        Match savedMatch = matchRepository.save(match);
+        return mapToResponse(savedMatch);
+    }
+
+    private MatchResponse mapToResponse(Match match) {
+        Long competitionId = match.getCompetition() != null ? match.getCompetition().getId() : null;
+        String competitionName = match.getCompetition() != null ? match.getCompetition().getName() : null;
+        Long scorekeeperId = match.getScorekeeper() != null ? match.getScorekeeper().getId() : null;
+        String scorekeeperUsername = match.getScorekeeper() != null ? match.getScorekeeper().getUsername() : null;
+
+        return new MatchResponse(
+                match.getId(),
+                match.getHomeScore(),
+                match.getAwayScore(),
+                competitionId,
+                competitionName,
+                match.getHomeTeam().getId(),
+                match.getHomeTeam().getName(),
+                match.getAwayTeam().getId(),
+                match.getAwayTeam().getName(),
+                match.getSportType(),
+                match.getCreatedBy().getId(),
+                match.getCreatedBy().getUsername(),
+                scorekeeperId,
+                scorekeeperUsername,
+                match.getStatus(),
+                match.getScheduledAt(),
+                match.getCreatedAt()
+        );
+    }
+
+    public List<MatchResponse> getMatchesByCompetitionId(Long competitionId)
+    {
+        if(competitionId==null || !competitionRepository.existsById(competitionId)) {
+            throw new IllegalArgumentException("The competition does not exist");
+        }
+        return matchRepository.findByCompetitionIdOrderByScheduledAtAsc(competitionId).stream().map(this::mapToResponse).toList();
+    }
+
+    public MatchResponse getMatchById(Long id)
+    {
+        Match match = matchRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Match does not exist"));
+        return mapToResponse(match);
+    }
+}

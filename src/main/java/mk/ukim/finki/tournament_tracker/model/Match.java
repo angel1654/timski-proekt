@@ -40,6 +40,22 @@ public class Match {
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private SportType sportType;
+
+    public Match(Integer homeScore, Integer awayScore, Competition competition, Team homeTeam, Team awayTeam, User createdBy, User scorekeeper, SportType sportType,
+                 MatchStatus status, LocalDateTime scheduledAt, LocalDateTime createdAt) {
+        this.homeScore = homeScore;
+        this.awayScore = awayScore;
+        this.competition = competition;
+        this.homeTeam = homeTeam;
+        this.awayTeam = awayTeam;
+        this.createdBy = createdBy;
+        this.scorekeeper = scorekeeper;
+        this.sportType = sportType;
+        this.status = status;
+        this.scheduledAt = scheduledAt;
+        this.createdAt = createdAt;
+    }
+
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private MatchStatus status;

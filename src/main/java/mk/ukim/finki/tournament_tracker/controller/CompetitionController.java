@@ -32,4 +32,10 @@ public class CompetitionController {
     {
         return competitionService.getPublicCompetitions();
     }
+
+    @PatchMapping("/{id}/start")
+    public CompetitionResponse startCompetition(@PathVariable Long id)
+    {
+        return competitionService.startCompetition(id);
+    }
 }
