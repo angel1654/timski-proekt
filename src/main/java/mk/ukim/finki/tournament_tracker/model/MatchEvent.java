@@ -38,4 +38,16 @@ public class MatchEvent {
     private Integer matchMinute;
     @Column(nullable = false)
     private LocalDateTime createdAt;
+
+    public MatchEvent(UUID id, Match match, Team team, Player scorerPlayer, Player assistPlayer, EventType eventType, Integer pointsAdded, Integer matchMinute, LocalDateTime createdAt) {
+        this.id = id;
+        this.match = match;
+        this.team = team;
+        this.scorerPlayer = scorerPlayer;
+        this.assistPlayer = assistPlayer;
+        this.eventType = eventType;
+        this.pointsAdded = pointsAdded;
+        this.matchMinute = matchMinute;
+        this.createdAt = createdAt;
+    }
 }
