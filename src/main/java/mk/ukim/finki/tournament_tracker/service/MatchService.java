@@ -1,8 +1,10 @@
 package mk.ukim.finki.tournament_tracker.service;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import mk.ukim.finki.tournament_tracker.dto.match.CreateMatchRequest;
 import mk.ukim.finki.tournament_tracker.dto.match.MatchResponse;
+import mk.ukim.finki.tournament_tracker.event.MatchFinishedEvent;
 import mk.ukim.finki.tournament_tracker.model.Competition;
 import mk.ukim.finki.tournament_tracker.model.Match;
 import mk.ukim.finki.tournament_tracker.model.Team;
@@ -11,6 +13,7 @@ import mk.ukim.finki.tournament_tracker.model.enums.CompetitionStatus;
 import mk.ukim.finki.tournament_tracker.model.enums.MatchStatus;
 import mk.ukim.finki.tournament_tracker.model.enums.SportType;
 import mk.ukim.finki.tournament_tracker.repository.*;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -24,6 +27,7 @@ public class MatchService {
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
     private final StandingRepository standingRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MatchResponse createMatch(CreateMatchRequest request)
     {
@@ -117,6 +121,7 @@ public class MatchService {
         return mapToResponse(savedMatch);
     }
 
+    @Transactional
     public MatchResponse finishMatch(Long matchId)
     {
         Match match = matchRepository.findById(matchId).orElseThrow(() -> new IllegalArgumentException("The match does not exist"));
@@ -126,6 +131,7 @@ public class MatchService {
         }
         match.setStatus(MatchStatus.FINISHED);
         Match savedMatch =  matchRepository.save(match);
+        eventPublisher.publishEvent(new MatchFinishedEvent(savedMatch.getId()));
         return mapToResponse(savedMatch);
     }
 }
