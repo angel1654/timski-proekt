@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface MatchRepository extends JpaRepository<Match,Long> {
     List<Match> findByCompetitionIdOrderByScheduledAtAsc(Long competitionId);
+    boolean existsByCompetitionId(Long competitionId);
 }

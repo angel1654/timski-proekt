@@ -3,6 +3,7 @@ package mk.ukim.finki.tournament_tracker.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mk.ukim.finki.tournament_tracker.dto.match.CreateMatchRequest;
+import mk.ukim.finki.tournament_tracker.dto.match.GenerateFixturesRequest;
 import mk.ukim.finki.tournament_tracker.dto.match.MatchResponse;
 import mk.ukim.finki.tournament_tracker.service.MatchService;
 import org.springframework.web.bind.annotation.*;
@@ -44,5 +45,9 @@ public class MatchController {
     public MatchResponse finishMatch(@PathVariable Long matchId)
     {
         return matchService.finishMatch(matchId);
+    }
+    @PostMapping("/competition/{competitionId}/generate")
+    public List<MatchResponse> generateFixtures(@PathVariable Long competitionId, @RequestBody(required = false) GenerateFixturesRequest request) {
+        return matchService.generateFixtures(competitionId, request);
     }
 }

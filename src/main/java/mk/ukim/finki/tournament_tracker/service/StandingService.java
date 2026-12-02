@@ -13,7 +13,6 @@ import mk.ukim.finki.tournament_tracker.repository.CompetitionRepository;
 import mk.ukim.finki.tournament_tracker.repository.MatchRepository;
 import mk.ukim.finki.tournament_tracker.repository.StandingRepository;
 import mk.ukim.finki.tournament_tracker.repository.TeamRepository;
-import org.springframework.jdbc.datasource.IsolationLevelDataSourceAdapter;
 import org.springframework.stereotype.Service;
 
 import org.springframework.transaction.annotation.Propagation;
