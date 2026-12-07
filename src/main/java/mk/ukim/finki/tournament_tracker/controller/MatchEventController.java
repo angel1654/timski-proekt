@@ -22,9 +22,11 @@ public class MatchEventController {
     }
 
     @GetMapping
-    public List<MatchEventResponse> getMatchEventsByMatchId(@PathVariable Long matchId)
-    {
-        return matchEventService.getMatchEventsByMatchId(matchId);
+    public List<MatchEventResponse> getMatchEventsByMatchId(
+            @PathVariable Long matchId,
+            @RequestParam(required = false) String accessCode
+    ) {
+        return matchEventService.getMatchEventsByMatchId(matchId, accessCode);
     }
 
     @PostMapping("/batch")

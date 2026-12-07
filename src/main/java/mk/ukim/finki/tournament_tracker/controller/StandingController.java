@@ -22,8 +22,10 @@ public class StandingController {
     }
 
     @GetMapping("/{competitionId}/standings")
-    public List<StandingResponse> getStandingsByCompetitionId(@PathVariable Long competitionId)
-    {
-        return standingService.getStandingsByCompetitionId(competitionId);
+    public List<StandingResponse> getStandingsByCompetitionId(
+            @PathVariable Long competitionId,
+            @RequestParam(required = false) String accessCode
+    ) {
+        return standingService.getStandingsByCompetitionId(competitionId, accessCode);
     }
 }

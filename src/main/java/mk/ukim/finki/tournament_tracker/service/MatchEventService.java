@@ -4,20 +4,25 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import mk.ukim.finki.tournament_tracker.dto.matchevent.CreateMatchEventRequest;
 import mk.ukim.finki.tournament_tracker.dto.matchevent.MatchEventResponse;
+import mk.ukim.finki.tournament_tracker.event.MatchEventRecordedEvent;
+import mk.ukim.finki.tournament_tracker.exception.ResourceNotFoundException;
 import mk.ukim.finki.tournament_tracker.model.Match;
 import mk.ukim.finki.tournament_tracker.model.MatchEvent;
 import mk.ukim.finki.tournament_tracker.model.Player;
 import mk.ukim.finki.tournament_tracker.model.Team;
+import mk.ukim.finki.tournament_tracker.model.User;
 import mk.ukim.finki.tournament_tracker.model.enums.EventType;
 import mk.ukim.finki.tournament_tracker.model.enums.MatchStatus;
 import mk.ukim.finki.tournament_tracker.repository.MatchEventRepository;
 import mk.ukim.finki.tournament_tracker.repository.MatchRepository;
 import mk.ukim.finki.tournament_tracker.repository.PlayerRepository;
 import mk.ukim.finki.tournament_tracker.repository.TeamRepository;
-import org.hibernate.loader.LoaderLogging;
+import mk.ukim.finki.tournament_tracker.security.CompetitionAccessValidator;
+import mk.ukim.finki.tournament_tracker.security.CurrentUserService;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
-import java.security.spec.InvalidKeySpecException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,15 +36,23 @@ public class MatchEventService {
     private final MatchRepository matchRepository;
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
+    private final CurrentUserService currentUserService;
+    private final CompetitionAccessValidator competitionAccessValidator;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public MatchEventResponse createMatchEvent(Long matchId, CreateMatchEventRequest request)
     {
+        User currentUser = currentUserService.getCurrentUser();
         Team team = null;
         Player scorerPlayer = null;
         Player assistPlayer = null;
         Integer pointsAdded = 0;
-        Match match = matchRepository.findById(matchId).orElseThrow(() -> new IllegalArgumentException("Match does not exist"));
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Match not found with id: " + matchId));
+        if (!canOperateMatch(match, currentUser)) {
+            throw new AccessDeniedException("Only the match creator or assigned scorekeeper can record match events");
+        }
         if(match.getStatus()!=MatchStatus.LIVE)
         {
             throw new IllegalArgumentException("You can only create an event for a live match");
@@ -53,7 +66,8 @@ public class MatchEventService {
         }
         if(request.teamId()!=null)
         {
-            team = teamRepository.findById(request.teamId()).orElseThrow(() -> new IllegalArgumentException("Team does not exist"));
+            team = teamRepository.findById(request.teamId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Team not found with id: " + request.teamId()));
             if(!request.teamId().equals(match.getHomeTeam().getId()) && !request.teamId().equals(match.getAwayTeam().getId()))
             {
                 throw new IllegalArgumentException("The team is not in the match");
@@ -61,7 +75,8 @@ public class MatchEventService {
         }
         if(request.scorerPlayerId()!=null)
         {
-            scorerPlayer = playerRepository.findById(request.scorerPlayerId()).orElseThrow(() -> new IllegalArgumentException("Player does not exist"));
+            scorerPlayer = playerRepository.findById(request.scorerPlayerId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Player not found with id: " + request.scorerPlayerId()));
             if(team==null || !scorerPlayer.getTeam().getId().equals(team.getId()))
             {
                 throw new IllegalArgumentException("Scorer does not belong to the team");
@@ -69,7 +84,8 @@ public class MatchEventService {
         }
         if(request.assistPlayerId()!=null)
         {
-            assistPlayer = playerRepository.findById(request.assistPlayerId()).orElseThrow(() -> new IllegalArgumentException("Player does not exist"));
+            assistPlayer = playerRepository.findById(request.assistPlayerId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Player not found with id: " + request.assistPlayerId()));
             if(scorerPlayer==null || !assistPlayer.getTeam().getId().equals(team.getId()) || assistPlayer.getId().equals(scorerPlayer.getId()))
             {
                 throw new IllegalArgumentException("Invalid assist player");
@@ -106,6 +122,7 @@ public class MatchEventService {
         MatchEvent matchEvent = new MatchEvent(request.id(),match,team,scorerPlayer,assistPlayer,request.eventType(),pointsAdded,request.matchMinute(),
                 localDateTime);
         MatchEvent savedMatchEvent = matchEventRepository.save(matchEvent);
+        eventPublisher.publishEvent(new MatchEventRecordedEvent(matchId, savedMatchEvent.getId()));
         return mapToResponse(savedMatchEvent);
     }
 
@@ -131,22 +148,34 @@ public class MatchEventService {
                 matchEvent.getCreatedAt());
     }
 
-    public List<MatchEventResponse> getMatchEventsByMatchId(Long matchId)
+    public List<MatchEventResponse> getMatchEventsByMatchId(Long matchId, String accessCode)
     {
-        if(!matchRepository.existsById(matchId))
-        {
-            throw new IllegalArgumentException("The match does not exist");
-        }
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Match not found with id: " + matchId));
+        competitionAccessValidator.verifyCanReadMatch(match, accessCode);
         return matchEventRepository.findByMatchIdOrderByCreatedAtDesc(matchId).stream().map(this::mapToResponse).toList();
     }
+
     @Transactional
     public List<MatchEventResponse> createMatchEventsBatch(Long matchId, List<CreateMatchEventRequest> requests)
     {
+        User currentUser = currentUserService.getCurrentUser();
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Match not found with id: " + matchId));
+        if (!canOperateMatch(match, currentUser)) {
+            throw new AccessDeniedException("Only the match creator or assigned scorekeeper can record match events");
+        }
         List<MatchEventResponse> responses = new ArrayList<>();
         for(CreateMatchEventRequest request : requests)
         {
             responses.add(createMatchEvent(matchId,request));
         }
         return responses;
+    }
+
+    private boolean canOperateMatch(Match match, User user) {
+        boolean isCreator = match.getCreatedBy() != null && match.getCreatedBy().getId().equals(user.getId());
+        boolean isScorekeeper = match.getScorekeeper() != null && match.getScorekeeper().getId().equals(user.getId());
+        return isCreator || isScorekeeper;
     }
 }

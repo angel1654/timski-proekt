@@ -16,7 +16,7 @@ public class PlayerController {
     private final PlayerService playerService;
 
     @PostMapping
-    public PlayerResponse createPlayer(@RequestBody CreatePlayerRequest request)
+    public PlayerResponse createPlayer(@Valid @RequestBody CreatePlayerRequest request)
     {
         return playerService.createPlayer(request);
     }

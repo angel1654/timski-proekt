@@ -1,8 +1,8 @@
 spring:
   application:
-    name: tournament-tracker
+    name: timski-proekt
   datasource:
-    url: jdbc:postgresql://localhost:5432/tournament_db
+    url: jdbc:postgresql://localhost:5433/tournament_db
     username: postgres
     password: postgrespassword
   jpa:
@@ -12,4 +12,8 @@ spring:
     hibernate:
       dialect: org.hibernate.dialect.PostgreSQLDialect
   show-sql: true
+
+jwt:
+  secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
 

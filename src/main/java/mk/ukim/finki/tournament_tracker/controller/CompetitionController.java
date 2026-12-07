@@ -16,26 +16,40 @@ public class CompetitionController {
     private final CompetitionService competitionService;
 
     @PostMapping
-    public CompetitionResponse createCompetition(@Valid @RequestBody CreateCompetitionRequest request)
-    {
+    public CompetitionResponse createCompetition(@Valid @RequestBody CreateCompetitionRequest request) {
         return competitionService.createCompetition(request);
     }
 
-    @GetMapping("/{id}")
-    public CompetitionResponse getCompetitionById(@PathVariable Long id)
-    {
-        return competitionService.getCompetitionById(id);
-    }
-
     @GetMapping("/public")
-    public List<CompetitionResponse> getPublicCompetitions()
-    {
+    public List<CompetitionResponse> getPublicCompetitions() {
         return competitionService.getPublicCompetitions();
     }
 
+    @GetMapping("/my")
+    public List<CompetitionResponse> getMyCompetitions() {
+        return competitionService.getMyCompetitions();
+    }
+
+    @GetMapping("/code/{accessCode}")
+    public CompetitionResponse getCompetitionByAccessCode(@PathVariable String accessCode) {
+        return competitionService.getCompetitionByAccessCode(accessCode);
+    }
+
+    @GetMapping("/{id}")
+    public CompetitionResponse getCompetitionById(
+            @PathVariable Long id,
+            @RequestParam(required = false) String accessCode
+    ) {
+        return competitionService.getCompetitionById(id, accessCode);
+    }
+
     @PatchMapping("/{id}/start")
-    public CompetitionResponse startCompetition(@PathVariable Long id)
-    {
+    public CompetitionResponse startCompetition(@PathVariable Long id) {
         return competitionService.startCompetition(id);
+    }
+
+    @PatchMapping("/{id}/complete")
+    public CompetitionResponse completeCompetition(@PathVariable Long id) {
+        return competitionService.completeCompetition(id);
     }
 }
