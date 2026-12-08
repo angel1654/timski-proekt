@@ -12,11 +12,14 @@ import mk.ukim.finki.tournament_tracker.dto.matchevent.CreateMatchEventRequest;
 import mk.ukim.finki.tournament_tracker.dto.player.CreatePlayerRequest;
 import mk.ukim.finki.tournament_tracker.dto.standing.RegisterTeamRequest;
 import mk.ukim.finki.tournament_tracker.dto.team.CreateTeamRequest;
+import mk.ukim.finki.tournament_tracker.model.Match;
 import mk.ukim.finki.tournament_tracker.model.User;
 import mk.ukim.finki.tournament_tracker.model.enums.CompetitionVisibility;
 import mk.ukim.finki.tournament_tracker.model.enums.EventType;
 import mk.ukim.finki.tournament_tracker.model.enums.SportType;
 import mk.ukim.finki.tournament_tracker.repository.*;
+import mk.ukim.finki.tournament_tracker.security.RateLimiterService;
+import mk.ukim.finki.tournament_tracker.service.MatchAutoFinishScheduler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -73,6 +76,12 @@ class TournamentTrackerIntegrationTests {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private MatchAutoFinishScheduler matchAutoFinishScheduler;
+
+    @Autowired
+    private RateLimiterService rateLimiterService;
+
     @MockitoSpyBean
     private SimpMessagingTemplate messagingTemplate;
 
@@ -85,6 +94,7 @@ class TournamentTrackerIntegrationTests {
         competitionRepository.deleteAll();
         teamRepository.deleteAll();
         userRepository.deleteAll();
+        rateLimiterService.clearAll();
         reset(messagingTemplate);
     }
 
@@ -763,6 +773,351 @@ class TournamentTrackerIntegrationTests {
                         .content(objectMapper.writeValueAsString(new UpdateMatchRequest(null, "nobodyHere", null))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. Match Timer, Sport Durations, Auto-Minute Events, Pause/Resume & Auto-Finish
+    // -------------------------------------------------------------------------
+
+    @Test
+    void matchTimer_supportsSportDurationsAutoMinutePauseResumeAndAutoFinishAfterOneHour() throws Exception {
+        AuthSession organizer = registerUser("timerOrg", "timerorg@example.com", "password123");
+        TeamInfo teamA = createTeam(organizer.token(), "Clockwork FC");
+        TeamInfo teamB = createTeam(organizer.token(), "TickTock FC");
+
+        CompetitionInfo comp = createCompetition(organizer.token(), "Timed Futsal Cup", SportType.FUTSAL, CompetitionVisibility.PUBLIC);
+        registerTeam(organizer.token(), comp.id(), teamA.teamCode());
+        registerTeam(organizer.token(), comp.id(), teamB.teamCode());
+        startCompetition(organizer.token(), comp.id());
+
+        // Check Basketball default duration (40 mins) and Futsal default duration (60 mins)
+        Long bballMatchId = createMatch(organizer.token(), null, teamA.teamCode(), teamB.teamCode(), null, SportType.BASKETBALL);
+        mockMvc.perform(get("/api/matches/{id}", bballMatchId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durationMinutes").value(40));
+
+        Long futsalMatchId = createMatch(organizer.token(), comp.id(), teamA.teamCode(), teamB.teamCode(), null, SportType.FUTSAL);
+        mockMvc.perform(patch("/api/matches/{id}/start", futsalMatchId)
+                        .header("Authorization", bearer(organizer.token())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("LIVE"))
+                .andExpect(jsonPath("$.durationMinutes").value(60))
+                .andExpect(jsonPath("$.timerStartedAt").isNotEmpty());
+
+        // Simulate 14m 20s elapsed on the running match -> auto matchMinute should be 15
+        Match runningMatch = matchRepository.findById(futsalMatchId).orElseThrow();
+        runningMatch.setTimerStartedAt(LocalDateTime.now().minusSeconds(14 * 60 + 20));
+        matchRepository.save(runningMatch);
+
+        mockMvc.perform(post("/api/matches/{id}/events", futsalMatchId)
+                        .header("Authorization", bearer(organizer.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateMatchEventRequest(UUID.randomUUID(), EventType.GOAL, teamA.id(), null, null, 1, null, null)
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.matchMinute").value(15));
+
+        // Pause match -> timer freezes, status = PAUSED, pausedAt set, timerStartedAt cleared
+        mockMvc.perform(patch("/api/matches/{id}/pause", futsalMatchId)
+                        .header("Authorization", bearer(organizer.token())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAUSED"))
+                .andExpect(jsonPath("$.pausedAt").isNotEmpty())
+                .andExpect(jsonPath("$.timerStartedAt").isEmpty());
+
+        // Recording events while PAUSED is rejected with 400
+        mockMvc.perform(post("/api/matches/{id}/events", futsalMatchId)
+                        .header("Authorization", bearer(organizer.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateMatchEventRequest(UUID.randomUUID(), EventType.GOAL, teamB.id(), null, null, 1, null, null)
+                        )))
+                .andExpect(status().isBadRequest());
+
+        // Resume match -> status = LIVE again, pausedAt cleared, timerStartedAt set
+        mockMvc.perform(patch("/api/matches/{id}/resume", futsalMatchId)
+                        .header("Authorization", bearer(organizer.token())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("LIVE"))
+                .andExpect(jsonPath("$.pausedAt").isEmpty())
+                .andExpect(jsonPath("$.timerStartedAt").isNotEmpty());
+
+        // Pause again, verify 30-min pause does NOT auto-finish, then 65-min pause DOES auto-finish & updates standings
+        mockMvc.perform(patch("/api/matches/{id}/pause", futsalMatchId)
+                        .header("Authorization", bearer(organizer.token())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAUSED"));
+
+        Match pausedShort = matchRepository.findById(futsalMatchId).orElseThrow();
+        pausedShort.setPausedAt(LocalDateTime.now().minusMinutes(30));
+        matchRepository.save(pausedShort);
+
+        assertThat(matchAutoFinishScheduler.autoFinishStalePausedMatches()).isEqualTo(0);
+        mockMvc.perform(get("/api/matches/{id}", futsalMatchId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAUSED"));
+
+        Match pausedStale = matchRepository.findById(futsalMatchId).orElseThrow();
+        pausedStale.setPausedAt(LocalDateTime.now().minusMinutes(65));
+        matchRepository.save(pausedStale);
+
+        assertThat(matchAutoFinishScheduler.autoFinishStalePausedMatches()).isEqualTo(1);
+
+        // Verify match is FINISHED and competition standings were updated (teamA won 1-0 -> 3 points)
+        mockMvc.perform(get("/api/matches/{id}", futsalMatchId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FINISHED"))
+                .andExpect(jsonPath("$.pausedAt").isEmpty());
+
+        mockMvc.perform(get("/api/competitions/{id}/standings", comp.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].teamName").value("Clockwork FC"))
+                .andExpect(jsonPath("$[0].matchesPlayed").value(1))
+                .andExpect(jsonPath("$[0].points").value(3));
+
+        // Verify MATCH_PAUSED, MATCH_RESUMED, and MATCH_FINISHED WebSocket broadcasts fired
+        ArgumentCaptor<MatchUpdateMessage> captor = ArgumentCaptor.forClass(MatchUpdateMessage.class);
+        verify(messagingTemplate, atLeastOnce())
+                .convertAndSend(eq("/topic/matches/" + futsalMatchId), captor.capture());
+        List<String> types = captor.getAllValues().stream().map(MatchUpdateMessage::type).toList();
+        assertThat(types).contains("MATCH_STARTED", "MATCH_PAUSED", "MATCH_RESUMED", "MATCH_FINISHED");
+    }
+
+    @Test
+    void liveMatchTimeLimit_autoFinishesAtRegulationEndUpdatesStandingsAndBlocksLateEvents() throws Exception {
+        AuthSession organizer = registerUser("limitOrg", "limitorg@example.com", "password123");
+        TeamInfo teamA = createTeam(organizer.token(), "FullTime FC");
+        TeamInfo teamB = createTeam(organizer.token(), "Buzzer FC");
+
+        CompetitionInfo comp = createCompetition(organizer.token(), "Timed League", SportType.BASKETBALL, CompetitionVisibility.PUBLIC);
+        registerTeam(organizer.token(), comp.id(), teamA.teamCode());
+        registerTeam(organizer.token(), comp.id(), teamB.teamCode());
+        startCompetition(organizer.token(), comp.id());
+
+        Long matchId = createMatch(organizer.token(), comp.id(), teamA.teamCode(), teamB.teamCode(), null, SportType.BASKETBALL);
+        startMatch(organizer.token(), matchId);
+
+        // Score 2 points for home team while live
+        mockMvc.perform(post("/api/matches/{id}/events", matchId)
+                        .header("Authorization", bearer(organizer.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateMatchEventRequest(UUID.randomUUID(), EventType.POINT, teamA.id(), null, null, 2, null, null)
+                        )))
+                .andExpect(status().isOk());
+
+        // 39 minutes elapsed (under Basketball 40-min limit) -> must stay LIVE
+        Match almostDone = matchRepository.findById(matchId).orElseThrow();
+        almostDone.setTimerStartedAt(LocalDateTime.now().minusMinutes(39));
+        matchRepository.save(almostDone);
+
+        assertThat(matchAutoFinishScheduler.autoFinishExpiredLiveMatches()).isEqualTo(0);
+        mockMvc.perform(get("/api/matches/{id}", matchId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("LIVE"));
+
+        // 40 minutes + 5 seconds elapsed (reached 40-min Basketball limit)
+        Match expired = matchRepository.findById(matchId).orElseThrow();
+        expired.setTimerStartedAt(LocalDateTime.now().minusSeconds(40 * 60 + 5));
+        matchRepository.save(expired);
+
+        // Late event after time limit must be rejected with 400
+        mockMvc.perform(post("/api/matches/{id}/events", matchId)
+                        .header("Authorization", bearer(organizer.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateMatchEventRequest(UUID.randomUUID(), EventType.POINT, teamB.id(), null, null, 3, null, null)
+                        )))
+                .andExpect(status().isBadRequest());
+
+        // Scheduler auto-finishes the expired live match, clamps elapsedSeconds to 2400 (40m), and updates standings
+        assertThat(matchAutoFinishScheduler.autoFinishExpiredLiveMatches()).isEqualTo(1);
+
+        mockMvc.perform(get("/api/matches/{id}", matchId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FINISHED"))
+                .andExpect(jsonPath("$.elapsedSeconds").value(2400))
+                .andExpect(jsonPath("$.timerStartedAt").isEmpty());
+
+        mockMvc.perform(get("/api/competitions/{id}/standings", comp.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].teamName").value("FullTime FC"))
+                .andExpect(jsonPath("$[0].matchesPlayed").value(1))
+                .andExpect(jsonPath("$[0].points").value(2));
+
+        verify(messagingTemplate, atLeastOnce())
+                .convertAndSend(eq("/topic/competitions/" + comp.id() + "/standings"), any(Object.class));
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. Rate Limiter (429 Too Many Requests, Per-IP Isolation & Access-Code Protection)
+    // -------------------------------------------------------------------------
+
+    @Test
+    void rateLimiter_blocksExcessiveAuthAndAccessCodeRequestsWith429AndHeaders() throws Exception {
+        String attackerIp = "198.51.100.10";
+        String cleanIp = "203.0.113.55";
+        String loginBody = objectMapper.writeValueAsString(new LoginRequest("nonexistent", "wrongpass"));
+
+        // First 15 auth attempts from attackerIp pass the rate limiter (fail auth with 401)
+        for (int i = 0; i < 15; i++) {
+            mockMvc.perform(post("/api/auth/login")
+                            .header("X-Forwarded-For", attackerIp)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(loginBody))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(header().string("X-RateLimit-Limit", "15"))
+                    .andExpect(header().exists("X-RateLimit-Remaining"));
+        }
+
+        // 16th attempt from attackerIp is rejected with 429 Too Many Requests + Retry-After + ErrorResponse JSON
+        mockMvc.perform(post("/api/auth/login")
+                        .header("X-Forwarded-For", attackerIp)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("X-RateLimit-Remaining", "0"))
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.status").value(429))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+
+        // A different client IP is completely unaffected (still reaches auth and gets 401, not 429)
+        mockMvc.perform(post("/api/auth/login")
+                        .header("X-Forwarded-For", cleanIp)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("X-RateLimit-Remaining", "14"));
+
+        // Access-code brute-force protection: 20 requests allowed (404), 21st blocked with 429
+        for (int i = 0; i < 20; i++) {
+            mockMvc.perform(get("/api/competitions/code/GUESS1")
+                            .header("X-Forwarded-For", attackerIp))
+                    .andExpect(status().isNotFound())
+                    .andExpect(header().string("X-RateLimit-Limit", "20"));
+        }
+
+        mockMvc.perform(get("/api/competitions/code/GUESS1")
+                        .header("X-Forwarded-For", attackerIp))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.status").value(429));
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. Delete Competition & Delete Match (Status Rules, BOLA & FK Cleanup)
+    // -------------------------------------------------------------------------
+
+    @Test
+    void deleteCompetitionAndMatch_enforcesStatusAndOwnershipAndCleansUpDependencies() throws Exception {
+        AuthSession owner = registerUser("delOwner", "delowner@example.com", "password123");
+        AuthSession other = registerUser("delOther", "delother@example.com", "password123");
+
+        TeamInfo teamA = createTeam(owner.token(), "Alpha Delete");
+        TeamInfo teamB = createTeam(owner.token(), "Beta Delete");
+
+        // 1. DRAFT competition can be deleted by creator (blocked for non-creator with 403)
+        CompetitionInfo draftComp = createCompetition(owner.token(), "Draft League", SportType.FUTSAL, CompetitionVisibility.PUBLIC);
+        registerTeam(owner.token(), draftComp.id(), teamA.teamCode());
+
+        mockMvc.perform(delete("/api/competitions/{id}", draftComp.id())
+                        .header("Authorization", bearer(other.token())))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/competitions/{id}", draftComp.id())
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/competitions/{id}", draftComp.id()))
+                .andExpect(status().isNotFound());
+
+        // 2. ACTIVE competition CANNOT be deleted (400), but once COMPLETED it CAN be deleted (with matches & events)
+        CompetitionInfo activeComp = createCompetition(owner.token(), "Full Lifecycle Cup", SportType.FUTSAL, CompetitionVisibility.PUBLIC);
+        registerTeam(owner.token(), activeComp.id(), teamA.teamCode());
+        registerTeam(owner.token(), activeComp.id(), teamB.teamCode());
+        startCompetition(owner.token(), activeComp.id());
+
+        Long compMatchId = createMatch(owner.token(), activeComp.id(), teamA.teamCode(), teamB.teamCode(), null, SportType.FUTSAL);
+
+        // Verify team codes are included in MatchResponse for search
+        mockMvc.perform(get("/api/matches/{id}", compMatchId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.homeTeamCode").value(teamA.teamCode()))
+                .andExpect(jsonPath("$.awayTeamCode").value(teamB.teamCode()));
+
+        mockMvc.perform(delete("/api/competitions/{id}", activeComp.id())
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isBadRequest());
+
+        startMatch(owner.token(), compMatchId);
+        mockMvc.perform(post("/api/matches/{id}/events", compMatchId)
+                        .header("Authorization", bearer(owner.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateMatchEventRequest(UUID.randomUUID(), EventType.GOAL, teamA.id(), null, null, 1, null, null)
+                        )))
+                .andExpect(status().isOk());
+
+        // LIVE and PAUSED matches CANNOT be deleted (400)
+        mockMvc.perform(delete("/api/matches/{id}", compMatchId)
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(patch("/api/matches/{id}/pause", compMatchId)
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/matches/{id}", compMatchId)
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(patch("/api/matches/{id}/finish", compMatchId)
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isOk());
+
+        // Complete competition, then delete it (cascades events -> matches -> standings -> competition)
+        mockMvc.perform(patch("/api/competitions/{id}/complete", activeComp.id())
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/competitions/{id}", activeComp.id())
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/competitions/{id}", activeComp.id()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/matches/{id}", compMatchId))
+                .andExpect(status().isNotFound());
+
+        // 3. Standalone SCHEDULED and FINISHED matches CAN be deleted by creator (403 for non-creator)
+        Long scheduledCasual = createMatch(owner.token(), null, teamA.teamCode(), teamB.teamCode(), null, SportType.BASKETBALL);
+        mockMvc.perform(delete("/api/matches/{id}", scheduledCasual)
+                        .header("Authorization", bearer(other.token())))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/matches/{id}", scheduledCasual)
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/matches/{id}", scheduledCasual))
+                .andExpect(status().isNotFound());
+
+        Long finishedCasual = createMatch(owner.token(), null, teamA.teamCode(), teamB.teamCode(), null, SportType.BASKETBALL);
+        startMatch(owner.token(), finishedCasual);
+        mockMvc.perform(post("/api/matches/{id}/events", finishedCasual)
+                        .header("Authorization", bearer(owner.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateMatchEventRequest(UUID.randomUUID(), EventType.POINT, teamA.id(), null, null, 2, null, null)
+                        )))
+                .andExpect(status().isOk());
+        mockMvc.perform(patch("/api/matches/{id}/finish", finishedCasual)
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/matches/{id}", finishedCasual)
+                        .header("Authorization", bearer(owner.token())))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/matches/{id}", finishedCasual))
+                .andExpect(status().isNotFound());
     }
 
     // -------------------------------------------------------------------------

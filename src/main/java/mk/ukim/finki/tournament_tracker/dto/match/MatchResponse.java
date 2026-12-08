@@ -13,8 +13,10 @@ public record MatchResponse(
     String competitionName,
     Long homeTeamId,
     String homeTeamName,
+    String homeTeamCode,
     Long awayTeamId,
     String awayTeamName,
+    String awayTeamCode,
     SportType sportType,
     Long createdById,
     String createdByUsername,
@@ -22,6 +24,11 @@ public record MatchResponse(
     String scorekeeperUsername,
     MatchStatus status,
     LocalDateTime scheduledAt,
-    LocalDateTime createdAt
+    LocalDateTime createdAt,
+    Integer durationMinutes,
+    Long elapsedSeconds,
+    Long currentElapsedSeconds,
+    LocalDateTime timerStartedAt,
+    LocalDateTime pausedAt
 ) {
 }

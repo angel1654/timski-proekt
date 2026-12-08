@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import mk.ukim.finki.tournament_tracker.dto.competition.CompetitionResponse;
 import mk.ukim.finki.tournament_tracker.dto.competition.CreateCompetitionRequest;
 import mk.ukim.finki.tournament_tracker.service.CompetitionService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -51,5 +52,11 @@ public class CompetitionController {
     @PatchMapping("/{id}/complete")
     public CompetitionResponse completeCompetition(@PathVariable Long id) {
         return competitionService.completeCompetition(id);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCompetition(@PathVariable Long id) {
+        competitionService.deleteCompetition(id);
     }
 }

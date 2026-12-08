@@ -53,9 +53,14 @@ public class MatchEventService {
         if (!canOperateMatch(match, currentUser)) {
             throw new AccessDeniedException("Only the match creator or assigned scorekeeper can record match events");
         }
-        if(match.getStatus()!=MatchStatus.LIVE)
-        {
+        if (match.getStatus() == MatchStatus.PAUSED) {
+            throw new IllegalArgumentException("Match is currently paused. Resume the match to record events");
+        }
+        if (match.getStatus() != MatchStatus.LIVE) {
             throw new IllegalArgumentException("You can only create an event for a live match");
+        }
+        if (match.hasReachedTimeLimit(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Match has reached its regulation time limit and is finishing");
         }
         Optional<MatchEvent> existingEvent = matchEventRepository.findById(request.id());
         if (existingEvent.isPresent()) {
@@ -118,8 +123,12 @@ public class MatchEventService {
             }
             matchRepository.save(match);
         }
-        LocalDateTime localDateTime = request.createdAt() != null ? request.createdAt() : LocalDateTime.now();
-        MatchEvent matchEvent = new MatchEvent(request.id(),match,team,scorerPlayer,assistPlayer,request.eventType(),pointsAdded,request.matchMinute(),
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime localDateTime = request.createdAt() != null ? request.createdAt() : now;
+        Integer resolvedMinute = request.matchMinute() != null
+                ? request.matchMinute()
+                : match.calculateCurrentMatchMinute(now);
+        MatchEvent matchEvent = new MatchEvent(request.id(), match, team, scorerPlayer, assistPlayer, request.eventType(), pointsAdded, resolvedMinute,
                 localDateTime);
         MatchEvent savedMatchEvent = matchEventRepository.save(matchEvent);
         eventPublisher.publishEvent(new MatchEventRecordedEvent(matchId, savedMatchEvent.getId()));

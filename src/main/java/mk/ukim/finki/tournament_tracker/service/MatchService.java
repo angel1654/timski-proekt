@@ -7,6 +7,8 @@ import mk.ukim.finki.tournament_tracker.dto.match.GenerateFixturesRequest;
 import mk.ukim.finki.tournament_tracker.dto.match.MatchResponse;
 import mk.ukim.finki.tournament_tracker.dto.match.UpdateMatchRequest;
 import mk.ukim.finki.tournament_tracker.event.MatchFinishedEvent;
+import mk.ukim.finki.tournament_tracker.event.MatchPausedEvent;
+import mk.ukim.finki.tournament_tracker.event.MatchResumedEvent;
 import mk.ukim.finki.tournament_tracker.event.MatchStartedEvent;
 import mk.ukim.finki.tournament_tracker.exception.ResourceNotFoundException;
 import mk.ukim.finki.tournament_tracker.model.*;
@@ -33,6 +35,7 @@ public class MatchService {
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
     private final StandingRepository standingRepository;
+    private final MatchEventRepository matchEventRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final CurrentUserService currentUserService;
     private final CompetitionAccessValidator competitionAccessValidator;
@@ -84,6 +87,7 @@ public class MatchService {
         Long scorekeeperId = match.getScorekeeper() != null ? match.getScorekeeper().getId() : null;
         String scorekeeperUsername = match.getScorekeeper() != null ? match.getScorekeeper().getUsername() : null;
 
+        LocalDateTime now = LocalDateTime.now();
         return new MatchResponse(
                 match.getId(),
                 match.getHomeScore(),
@@ -92,8 +96,10 @@ public class MatchService {
                 competitionName,
                 match.getHomeTeam().getId(),
                 match.getHomeTeam().getName(),
+                match.getHomeTeam().getTeamCode(),
                 match.getAwayTeam().getId(),
                 match.getAwayTeam().getName(),
+                match.getAwayTeam().getTeamCode(),
                 match.getSportType(),
                 match.getCreatedBy().getId(),
                 match.getCreatedBy().getUsername(),
@@ -101,7 +107,12 @@ public class MatchService {
                 scorekeeperUsername,
                 match.getStatus(),
                 match.getScheduledAt(),
-                match.getCreatedAt()
+                match.getCreatedAt(),
+                match.getEffectiveDurationMinutes(),
+                match.getElapsedSeconds() != null ? match.getElapsedSeconds() : 0L,
+                match.calculateCurrentElapsedSeconds(now),
+                match.getTimerStartedAt(),
+                match.getPausedAt()
         );
     }
 
@@ -138,8 +149,54 @@ public class MatchService {
             throw new IllegalArgumentException("You can not start the match");
         }
         match.setStatus(MatchStatus.LIVE);
-        Match savedMatch =  matchRepository.save(match);
+        match.setDurationMinutes(match.getEffectiveDurationMinutes());
+        match.setElapsedSeconds(0L);
+        match.setTimerStartedAt(LocalDateTime.now());
+        match.setPausedAt(null);
+        Match savedMatch = matchRepository.save(match);
         eventPublisher.publishEvent(new MatchStartedEvent(savedMatch.getId()));
+        return mapToResponse(savedMatch);
+    }
+
+    @Transactional
+    public MatchResponse pauseMatch(Long matchId)
+    {
+        User currentUser = currentUserService.getCurrentUser();
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Match not found with id: " + matchId));
+        if (!canOperateMatch(match, currentUser)) {
+            throw new AccessDeniedException("Only the match creator or assigned scorekeeper can pause this match");
+        }
+        if (match.getStatus() != MatchStatus.LIVE) {
+            throw new IllegalArgumentException("Only a LIVE match can be paused");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        match.setElapsedSeconds(match.calculateCurrentElapsedSeconds(now));
+        match.setTimerStartedAt(null);
+        match.setPausedAt(now);
+        match.setStatus(MatchStatus.PAUSED);
+        Match savedMatch = matchRepository.save(match);
+        eventPublisher.publishEvent(new MatchPausedEvent(savedMatch.getId()));
+        return mapToResponse(savedMatch);
+    }
+
+    @Transactional
+    public MatchResponse resumeMatch(Long matchId)
+    {
+        User currentUser = currentUserService.getCurrentUser();
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Match not found with id: " + matchId));
+        if (!canOperateMatch(match, currentUser)) {
+            throw new AccessDeniedException("Only the match creator or assigned scorekeeper can resume this match");
+        }
+        if (match.getStatus() != MatchStatus.PAUSED) {
+            throw new IllegalArgumentException("Only a PAUSED match can be resumed");
+        }
+        match.setStatus(MatchStatus.LIVE);
+        match.setTimerStartedAt(LocalDateTime.now());
+        match.setPausedAt(null);
+        Match savedMatch = matchRepository.save(match);
+        eventPublisher.publishEvent(new MatchResumedEvent(savedMatch.getId()));
         return mapToResponse(savedMatch);
     }
 
@@ -152,14 +209,47 @@ public class MatchService {
         if (!canOperateMatch(match, currentUser)) {
             throw new AccessDeniedException("Only the match creator or assigned scorekeeper can finish this match");
         }
-        if(match.getStatus()!=MatchStatus.LIVE)
-        {
-            throw new IllegalArgumentException("Only a LIVE match can be finished");
+        if (match.getStatus() != MatchStatus.LIVE && match.getStatus() != MatchStatus.PAUSED) {
+            throw new IllegalArgumentException("Only a LIVE or PAUSED match can be finished");
         }
+        LocalDateTime now = LocalDateTime.now();
+        match.setElapsedSeconds(match.calculateCurrentElapsedSeconds(now));
+        match.setTimerStartedAt(null);
+        match.setPausedAt(null);
         match.setStatus(MatchStatus.FINISHED);
-        Match savedMatch =  matchRepository.save(match);
+        Match savedMatch = matchRepository.save(match);
         eventPublisher.publishEvent(new MatchFinishedEvent(savedMatch.getId()));
         return mapToResponse(savedMatch);
+    }
+
+    @Transactional
+    public boolean autoFinishPausedMatch(Long matchId) {
+        Match match = matchRepository.findById(matchId).orElse(null);
+        if (match == null || match.getStatus() != MatchStatus.PAUSED) {
+            return false;
+        }
+        match.setTimerStartedAt(null);
+        match.setPausedAt(null);
+        match.setStatus(MatchStatus.FINISHED);
+        Match savedMatch = matchRepository.save(match);
+        eventPublisher.publishEvent(new MatchFinishedEvent(savedMatch.getId()));
+        return true;
+    }
+
+    @Transactional
+    public boolean autoFinishExpiredLiveMatch(Long matchId) {
+        Match match = matchRepository.findById(matchId).orElse(null);
+        LocalDateTime now = LocalDateTime.now();
+        if (match == null || !match.hasReachedTimeLimit(now)) {
+            return false;
+        }
+        match.setElapsedSeconds(match.getDurationSeconds());
+        match.setTimerStartedAt(null);
+        match.setPausedAt(null);
+        match.setStatus(MatchStatus.FINISHED);
+        Match savedMatch = matchRepository.save(match);
+        eventPublisher.publishEvent(new MatchFinishedEvent(savedMatch.getId()));
+        return true;
     }
 
     @Transactional
@@ -270,6 +360,21 @@ public class MatchService {
         }
         Match savedMatch = matchRepository.save(match);
         return mapToResponse(savedMatch);
+    }
+
+    @Transactional
+    public void deleteMatch(Long matchId) {
+        User currentUser = currentUserService.getCurrentUser();
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Match not found with id: " + matchId));
+        if (!match.getCreatedBy().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Only the match creator can delete this match");
+        }
+        if (match.getStatus() != MatchStatus.SCHEDULED && match.getStatus() != MatchStatus.FINISHED) {
+            throw new IllegalArgumentException("Only SCHEDULED (draft) or FINISHED matches can be deleted");
+        }
+        matchEventRepository.deleteByMatchId(matchId);
+        matchRepository.delete(match);
     }
 
     public List<MatchResponse> getMyMatches(MatchStatus status) {

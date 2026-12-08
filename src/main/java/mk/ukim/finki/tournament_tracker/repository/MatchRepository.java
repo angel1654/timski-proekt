@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface MatchRepository extends JpaRepository<Match, Long> {
@@ -30,4 +31,10 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
             @Param("userId") Long userId,
             @Param("status") MatchStatus status
     );
+
+    List<Match> findByStatus(MatchStatus status);
+
+    List<Match> findByStatusAndPausedAtBefore(MatchStatus status, LocalDateTime cutoff);
+
+    void deleteByCompetitionId(Long competitionId);
 }

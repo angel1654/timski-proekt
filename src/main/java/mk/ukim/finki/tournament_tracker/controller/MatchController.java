@@ -8,6 +8,7 @@ import mk.ukim.finki.tournament_tracker.dto.match.MatchResponse;
 import mk.ukim.finki.tournament_tracker.dto.match.UpdateMatchRequest;
 import mk.ukim.finki.tournament_tracker.model.enums.MatchStatus;
 import mk.ukim.finki.tournament_tracker.service.MatchService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -60,9 +61,25 @@ public class MatchController {
         return matchService.updateMatch(matchId, request);
     }
 
+    @DeleteMapping("/{matchId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMatch(@PathVariable Long matchId) {
+        matchService.deleteMatch(matchId);
+    }
+
     @PatchMapping("/{matchId}/start")
     public MatchResponse startMatch(@PathVariable Long matchId) {
         return matchService.startMatch(matchId);
+    }
+
+    @PatchMapping("/{matchId}/pause")
+    public MatchResponse pauseMatch(@PathVariable Long matchId) {
+        return matchService.pauseMatch(matchId);
+    }
+
+    @PatchMapping("/{matchId}/resume")
+    public MatchResponse resumeMatch(@PathVariable Long matchId) {
+        return matchService.resumeMatch(matchId);
     }
 
     @PatchMapping("/{matchId}/finish")

@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface MatchEventRepository extends JpaRepository<MatchEvent, UUID> {
     List<MatchEvent> findByMatchIdOrderByCreatedAtDesc(Long matchId);
+    void deleteByMatchId(Long matchId);
+    void deleteByMatchIdIn(List<Long> matchIds);
 }

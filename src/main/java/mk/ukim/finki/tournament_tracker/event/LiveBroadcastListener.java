@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Slf4j
@@ -36,6 +37,24 @@ public class LiveBroadcastListener {
     public void onMatchStarted(MatchStartedEvent event) {
         matchRepository.findById(event.matchId()).ifPresent(match -> {
             MatchUpdateMessage payload = new MatchUpdateMessage("MATCH_STARTED", mapMatch(match), null);
+            messagingTemplate.convertAndSend("/topic/matches/" + match.getId(), payload);
+        });
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public void onMatchPaused(MatchPausedEvent event) {
+        matchRepository.findById(event.matchId()).ifPresent(match -> {
+            MatchUpdateMessage payload = new MatchUpdateMessage("MATCH_PAUSED", mapMatch(match), null);
+            messagingTemplate.convertAndSend("/topic/matches/" + match.getId(), payload);
+        });
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public void onMatchResumed(MatchResumedEvent event) {
+        matchRepository.findById(event.matchId()).ifPresent(match -> {
+            MatchUpdateMessage payload = new MatchUpdateMessage("MATCH_RESUMED", mapMatch(match), null);
             messagingTemplate.convertAndSend("/topic/matches/" + match.getId(), payload);
         });
     }
@@ -78,6 +97,7 @@ public class LiveBroadcastListener {
         Long scorekeeperId = match.getScorekeeper() != null ? match.getScorekeeper().getId() : null;
         String scorekeeperUsername = match.getScorekeeper() != null ? match.getScorekeeper().getUsername() : null;
 
+        LocalDateTime now = LocalDateTime.now();
         return new MatchResponse(
                 match.getId(),
                 match.getHomeScore(),
@@ -86,8 +106,10 @@ public class LiveBroadcastListener {
                 competitionName,
                 match.getHomeTeam().getId(),
                 match.getHomeTeam().getName(),
+                match.getHomeTeam().getTeamCode(),
                 match.getAwayTeam().getId(),
                 match.getAwayTeam().getName(),
+                match.getAwayTeam().getTeamCode(),
                 match.getSportType(),
                 match.getCreatedBy().getId(),
                 match.getCreatedBy().getUsername(),
@@ -95,7 +117,12 @@ public class LiveBroadcastListener {
                 scorekeeperUsername,
                 match.getStatus(),
                 match.getScheduledAt(),
-                match.getCreatedAt()
+                match.getCreatedAt(),
+                match.getEffectiveDurationMinutes(),
+                match.getElapsedSeconds() != null ? match.getElapsedSeconds() : 0L,
+                match.calculateCurrentElapsedSeconds(now),
+                match.getTimerStartedAt(),
+                match.getPausedAt()
         );
     }
 

@@ -11,4 +11,5 @@ public interface StandingRepository extends JpaRepository<Standing,Long> {
     Optional<Standing> findByCompetitionIdAndTeamId(Long competitionId, Long teamId);
     boolean existsByCompetitionIdAndTeamId(Long competitionId, Long teamId);
     long countByCompetitionId(Long competitionId);
+    void deleteByCompetitionId(Long competitionId);
 }

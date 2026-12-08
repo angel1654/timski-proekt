@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+    background-color: #FFFBF0;
+    background-image: radial-gradient(#E8DEC5 1.35px, transparent 1.35px);
+    background-size: 22px 22px;
+    color: #0F172A;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Reusable cartoon utility styles */
+.comic-card {
+  background-color: #FFFFFF;
+  border: 3px solid #0F172A;
+  border-radius: 1.5rem;
+  box-shadow: 5px 5px 0px 0px #0F172A;
+}
+
+.comic-card-sm {
+  background-color: #FFFFFF;
+  border: 2.5px solid #0F172A;
+  border-radius: 1.25rem;
+  box-shadow: 4px 4px 0px 0px #0F172A;
+}
+
+.comic-btn {
+  border: 2.5px solid #0F172A;
+  border-radius: 1rem;
+  box-shadow: 3px 3px 0px 0px #0F172A;
+  font-family: var(--font-display);
+  font-weight: 600;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 120ms ease;
+  cursor: pointer;
+}
+
+.comic-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 4px 5px 0px 0px #0F172A;
+}
+
+.comic-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px 0px #0F172A;
+}
+
+.comic-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.comic-input {
+  border: 2.5px solid #0F172A;
+  border-radius: 0.9rem;
+  background-color: #FFFFFF;
+  box-shadow: 2px 2px 0px 0px #0F172A;
+  transition: box-shadow 120ms ease, transform 120ms ease, border-color 120ms ease;
+}
+
+.comic-input:focus {
+  outline: none;
+  box-shadow: 4px 4px 0px 0px #0F172A;
+  transform: translate(-1px, -1px);
+}
+
+.comic-pill {
+  border: 2px solid #0F172A;
+  border-radius: 9999px;
+  box-shadow: 2px 2px 0px 0px #0F172A;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Playful chunky scrollbar for independently scrollable match feed */
+.comic-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #0F172A #FEF3C7;
+}
+
+.comic-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.comic-scroll::-webkit-scrollbar-track {
+  background: #FEF3C7;
+  border: 2px solid #0F172A;
+  border-radius: 9999px;
+}
+
+.comic-scroll::-webkit-scrollbar-thumb {
+  background: #0F172A;
+  border: 2px solid #FEF3C7;
+  border-radius: 9999px;
+}
+
+.comic-scroll::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}

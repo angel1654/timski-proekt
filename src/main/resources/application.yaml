@@ -17,3 +17,14 @@ jwt:
   secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
 
+match:
+  auto-finish-paused-after-minutes: ${MATCH_AUTO_FINISH_PAUSED_MINUTES:60}
+  auto-finish-check-ms: ${MATCH_AUTO_FINISH_CHECK_MS:5000}
+
+rate-limit:
+  enabled: ${RATE_LIMIT_ENABLED:true}
+  auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:15}
+  access-code-per-minute: ${RATE_LIMIT_ACCESS_CODE_PER_MINUTE:20}
+  write-per-minute: ${RATE_LIMIT_WRITE_PER_MINUTE:60}
+  read-per-minute: ${RATE_LIMIT_READ_PER_MINUTE:180}
+

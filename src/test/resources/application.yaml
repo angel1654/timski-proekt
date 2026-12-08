@@ -12,3 +12,14 @@ spring:
 jwt:
   secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
   expiration-ms: 86400000
+
+match:
+  auto-finish-paused-after-minutes: 60
+  auto-finish-check-ms: 5000
+
+rate-limit:
+  enabled: true
+  auth-per-minute: 15
+  access-code-per-minute: 20
+  write-per-minute: 60
+  read-per-minute: 180
