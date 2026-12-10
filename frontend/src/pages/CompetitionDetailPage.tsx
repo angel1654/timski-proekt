@@ -84,7 +84,6 @@ export function CompetitionDetailPage() {
   const [activeTab, setActiveTab] = useState<CompTab>('standings');
   const [matchFilter, setMatchFilter] = useState<MatchFilter>('ALL');
 
-  // Creator actions state
   const [registerTeamCode, setRegisterTeamCode] = useState('');
   const [registeringTeam, setRegisteringTeam] = useState(false);
   const [startingComp, setStartingComp] = useState(false);
@@ -95,7 +94,6 @@ export function CompetitionDetailPage() {
   const [deleteCompModalOpen, setDeleteCompModalOpen] = useState(false);
   const [deletingComp, setDeletingComp] = useState(false);
 
-  // Schedule manual match modal state
   const [matchModalOpen, setMatchModalOpen] = useState(false);
   const [homeTeamCode, setHomeTeamCode] = useState('');
   const [awayTeamCode, setAwayTeamCode] = useState('');
@@ -157,18 +155,15 @@ export function CompetitionDetailPage() {
     isAuthenticated && user && competition && user.id === competition.createdByUserId
   );
 
-  // Load creator's own teams for quick-pick registration while in DRAFT
   useEffect(() => {
     if (!isCreator || competition?.status !== 'DRAFT') return;
     teamsApi
       .getMy()
       .then(setMyTeams)
       .catch(() => {
-        // non-blocking
       });
   }, [isCreator, competition?.status]);
 
-  // Live STOMP standings subscription
   const handleStandingsUpdate = useCallback(
     (updatedStandings: StandingResponse[]) => {
       setStandings(updatedStandings);
@@ -412,7 +407,6 @@ export function CompetitionDetailPage() {
         )}
       </div>
 
-      {/* Colorful Banner Header */}
       <section className="comic-card overflow-hidden bg-gradient-to-br from-[#BAE6FD] via-[#FFFBF0] to-[#FEF08A] p-6 sm:p-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="space-y-3">
@@ -447,7 +441,6 @@ export function CompetitionDetailPage() {
             </div>
           </div>
 
-          {/* Creator Private Share Box */}
           {isCreator && competition.visibility === 'PRIVATE' && competition.accessCode && (
             <div className="comic-card-sm shrink-0 bg-[#F3E8FF] p-4">
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-purple-900">
@@ -491,7 +484,6 @@ export function CompetitionDetailPage() {
         </div>
       </section>
 
-      {/* Creator Management Panel */}
       {isCreator && competition.status !== 'COMPLETED' && (
         <section className="comic-card bg-[#FFFDF2] p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -582,7 +574,6 @@ export function CompetitionDetailPage() {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-3">
-              {/* Generate Round-Robin Fixtures */}
               <div className="comic-card-sm flex flex-col justify-between bg-[#E0F2FE] p-4">
                 <div>
                   <h3 className="font-display text-base font-bold text-slate-900">
@@ -616,7 +607,6 @@ export function CompetitionDetailPage() {
                 </button>
               </div>
 
-              {/* Schedule Manual Match */}
               <div className="comic-card-sm flex flex-col justify-between bg-[#FEF9C3] p-4">
                 <div>
                   <h3 className="font-display text-base font-bold text-slate-900">
@@ -642,7 +632,6 @@ export function CompetitionDetailPage() {
                 </button>
               </div>
 
-              {/* Complete Competition */}
               <div className="comic-card-sm flex flex-col justify-between bg-[#F3E8FF] p-4">
                 <div>
                   <h3 className="font-display text-base font-bold text-slate-900">
@@ -666,7 +655,6 @@ export function CompetitionDetailPage() {
         </section>
       )}
 
-      {/* Main Tabs: Standings & Matches */}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -830,7 +818,6 @@ export function CompetitionDetailPage() {
         </div>
       )}
 
-      {/* Schedule Manual Match Modal */}
       <ComicModal
         open={matchModalOpen}
         title="Schedule Manual Match"
@@ -920,7 +907,6 @@ export function CompetitionDetailPage() {
         </form>
       </ComicModal>
 
-      {/* Complete Competition Confirmation Modal */}
       <ComicModal
         open={completeModalOpen}
         title="Complete Competition?"
@@ -951,7 +937,6 @@ export function CompetitionDetailPage() {
           </div>
         </div>
       </ComicModal>
-      {/* Delete Competition Confirmation Modal */}
       <ComicModal
         open={deleteCompModalOpen}
         title="Delete Competition?"

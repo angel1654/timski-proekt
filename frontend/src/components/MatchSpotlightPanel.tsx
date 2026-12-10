@@ -126,7 +126,6 @@ export function MatchSpotlightPanel({
       key={match.id}
       className="animate-pop-in comic-card flex h-full flex-col overflow-hidden bg-white"
     >
-      {/* Arcade Stadium Header */}
       <div
         className={`border-b-[3px] border-slate-900 bg-gradient-to-br p-5 sm:p-6 ${heroGradient}`}
       >
@@ -138,7 +137,6 @@ export function MatchSpotlightPanel({
           <WsStatusBadge status={wsStatus} />
         </div>
 
-        {/* Scoreboard Faceoff */}
         <div className="my-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
           <div className="flex flex-col items-center gap-2 text-center">
             <TeamAvatar name={match.homeTeamName} seed={match.homeTeamId} size="lg" />
@@ -171,7 +169,6 @@ export function MatchSpotlightPanel({
               </span>
             </div>
 
-            {/* Compact Dark Arcade Clock Strip */}
             <div className="flex items-center gap-2 rounded-xl border-2 border-slate-900 bg-slate-900 px-3 py-1 text-xs font-bold text-white shadow-[2px_2px_0px_0px_#0f172a]">
               <Timer
                 className={`h-3.5 w-3.5 stroke-[2.5] ${
@@ -204,7 +201,6 @@ export function MatchSpotlightPanel({
           </div>
         </div>
 
-        {/* Progress Bar */}
         <div className="mx-auto mt-2 h-2.5 max-w-md overflow-hidden rounded-full border-2 border-slate-900 bg-white">
           <div
             className={`h-full transition-all duration-500 ${
@@ -218,7 +214,6 @@ export function MatchSpotlightPanel({
           />
         </div>
 
-        {/* Metadata Pills */}
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold text-slate-800">
           {match.competitionName ? (
             <span className="inline-flex items-center gap-1 rounded-full border-2 border-slate-900 bg-[#FEF9C3] px-3 py-0.5">
@@ -244,7 +239,6 @@ export function MatchSpotlightPanel({
         </div>
       </div>
 
-      {/* Live Play-by-Play Highlights Preview */}
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -325,7 +319,6 @@ export function MatchSpotlightPanel({
           )}
         </div>
 
-        {/* Action Buttons */}
         <div className="mt-5 flex flex-wrap gap-2.5 border-t-2 border-dashed border-slate-200 pt-4">
           <Link
             to={`/matches/${match.id}`}

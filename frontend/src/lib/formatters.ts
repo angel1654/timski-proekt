@@ -22,7 +22,6 @@ export function formatShortTime(iso: string | null | undefined): string {
 
 export function toDateTimeLocalValue(iso: string | null | undefined): string {
   if (!iso) return '';
-  // Java LocalDateTime strings look like "2026-12-20T18:00:00"
   return iso.slice(0, 16);
 }
 

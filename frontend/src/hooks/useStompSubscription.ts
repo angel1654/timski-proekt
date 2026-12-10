@@ -38,7 +38,6 @@ export function useStompSubscription<T>(
             const parsed = JSON.parse(frame.body) as T;
             onMessageRef.current(parsed);
           } catch {
-            // ignore malformed frames
           }
         });
       },

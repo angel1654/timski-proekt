@@ -88,7 +88,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private String resolveClientKey(HttpServletRequest request, RateLimiterService.Tier tier) {
-        // Always rate-limit auth and private access-code lookups by client IP
         if (tier != RateLimiterService.Tier.AUTH && tier != RateLimiterService.Tier.ACCESS_CODE) {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {

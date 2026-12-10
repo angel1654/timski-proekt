@@ -52,9 +52,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        // Authenticated GET endpoints must be matched before public wildcard GETs
                         .requestMatchers(HttpMethod.GET, "/api/competitions/my", "/api/teams/my", "/api/matches/my").authenticated()
-                        // Public read endpoints (PRIVATE competition visibility enforced at service layer)
                         .requestMatchers(HttpMethod.GET,
                                 "/api/competitions/public",
                                 "/api/competitions/code/*",

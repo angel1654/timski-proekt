@@ -110,13 +110,11 @@ export function MatchDetailPage() {
   const [needsAccessCode, setNeedsAccessCode] = useState(false);
   const [unlockCodeInput, setUnlockCodeInput] = useState('');
 
-  // Match creator settings modal
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editScorekeeperUsername, setEditScorekeeperUsername] = useState('');
   const [editScheduledAt, setEditScheduledAt] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
 
-  // Live scorekeeper controls
   const [actionBusy, setActionBusy] = useState(false);
   const [finishModalOpen, setFinishModalOpen] = useState(false);
   const [deleteMatchModalOpen, setDeleteMatchModalOpen] = useState(false);
@@ -178,7 +176,6 @@ export function MatchDetailPage() {
   );
   const canOperateMatch = isCreator || isScorekeeper;
 
-  // Load both teams' rosters when operator views a LIVE or PAUSED match
   useEffect(() => {
     if (!match || !canOperateMatch || (match.status !== 'LIVE' && match.status !== 'PAUSED')) return;
     Promise.all([
@@ -190,11 +187,9 @@ export function MatchDetailPage() {
         setAwayPlayers(away);
       })
       .catch(() => {
-        // non-blocking
       });
   }, [match?.id, match?.homeTeamId, match?.awayTeamId, match?.status, canOperateMatch]);
 
-  // Live STOMP subscription on /topic/matches/{matchId}
   const handleLiveMessage = useCallback(
     (msg: MatchUpdateMessage) => {
       setMatch((prev) => {
@@ -360,7 +355,6 @@ export function MatchDetailPage() {
 
     setActionBusy(true);
     try {
-      // Omit matchMinute so the backend automatically stamps the exact live match minute
       const created = await matchEventsApi.create(match.id, {
         ...payload,
         id: generateEventUuid(),
@@ -498,7 +492,6 @@ export function MatchDetailPage() {
 
   return (
     <div className="space-y-7 pb-14">
-      {/* Top Breadcrumb Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {parentCompUrl && match.competitionName ? (
           <Link
@@ -543,7 +536,6 @@ export function MatchDetailPage() {
         </div>
       </div>
 
-      {/* Arcade Scoreboard Hero */}
       <section
         className={`comic-card overflow-hidden p-6 sm:p-8 ${
           match.status === 'LIVE'
@@ -568,7 +560,6 @@ export function MatchDetailPage() {
           )}
         </div>
 
-        {/* Arcade Live Match Clock */}
         <div className="mx-auto mb-6 max-w-md rounded-2xl border-[3px] border-slate-900 bg-slate-900 px-5 py-3.5 text-white shadow-[4px_4px_0px_0px_#0f172a]">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -638,7 +629,6 @@ export function MatchDetailPage() {
         </div>
 
         <div className="grid items-center gap-5 md:grid-cols-[1fr_auto_1fr]">
-          {/* Home Side */}
           <div className="flex flex-col items-center gap-3 text-center">
             <TeamAvatar name={match.homeTeamName} seed={match.homeTeamId} size="lg" />
             <div>
@@ -651,7 +641,6 @@ export function MatchDetailPage() {
             </div>
           </div>
 
-          {/* Oversized Score Tiles */}
           <div className="flex items-center justify-center gap-3 sm:gap-4">
             <div
               className={`font-display flex h-24 min-w-[5.5rem] items-center justify-center rounded-3xl border-[3px] border-slate-900 px-4 text-5xl font-bold shadow-[5px_5px_0px_0px_#0f172a] sm:h-28 sm:min-w-[6.5rem] sm:text-6xl ${
@@ -670,7 +659,6 @@ export function MatchDetailPage() {
             </div>
           </div>
 
-          {/* Away Side */}
           <div className="flex flex-col items-center gap-3 text-center">
             <TeamAvatar name={match.awayTeamName} seed={match.awayTeamId} size="lg" />
             <div>
@@ -699,7 +687,6 @@ export function MatchDetailPage() {
         </div>
       </section>
 
-      {/* Operator Start Match Callout */}
       {canOperateMatch && match.status === 'SCHEDULED' && (
         <section className="comic-card flex flex-col items-center justify-between gap-4 bg-[#DCFCE7] p-5 sm:flex-row">
           <div>
@@ -725,7 +712,6 @@ export function MatchDetailPage() {
         </section>
       )}
 
-      {/* Operator Paused Banner */}
       {canOperateMatch && match.status === 'PAUSED' && (
         <section className="comic-card flex flex-col items-center justify-between gap-4 bg-[#FEF9C3] p-5 sm:flex-row">
           <div>
@@ -762,7 +748,6 @@ export function MatchDetailPage() {
         </section>
       )}
 
-      {/* Live Arcade Scorekeeping Console */}
       {canOperateMatch && match.status === 'LIVE' && (
         <section className="comic-card space-y-5 bg-[#FFFDF2] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-dashed border-slate-300 pb-4">
@@ -808,9 +793,7 @@ export function MatchDetailPage() {
             </div>
           </div>
 
-          {/* Home & Away Scoring Cards */}
           <div className="grid gap-5 md:grid-cols-2">
-            {/* Home Scoring Panel */}
             <div className="comic-card-sm space-y-3 bg-[#F0FDF4] p-4">
               <div className="flex items-center gap-2.5">
                 <TeamAvatar name={match.homeTeamName} seed={match.homeTeamId} size="sm" />
@@ -877,7 +860,6 @@ export function MatchDetailPage() {
               </div>
             </div>
 
-            {/* Away Scoring Panel */}
             <div className="comic-card-sm space-y-3 bg-[#FFF7ED] p-4">
               <div className="flex items-center gap-2.5">
                 <TeamAvatar name={match.awayTeamName} seed={match.awayTeamId} size="sm" />
@@ -945,7 +927,6 @@ export function MatchDetailPage() {
             </div>
           </div>
 
-          {/* Non-Scoring Match Events */}
           <div className="comic-card-sm bg-white p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="font-display text-sm font-bold uppercase tracking-wider text-slate-700">
@@ -1016,7 +997,6 @@ export function MatchDetailPage() {
         </section>
       )}
 
-      {/* Play-by-Play Timeline */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -1102,7 +1082,6 @@ export function MatchDetailPage() {
         )}
       </section>
 
-      {/* Match Settings Modal (Creator Only) */}
       <ComicModal
         open={settingsOpen}
         title="Update Match Settings"
@@ -1162,7 +1141,6 @@ export function MatchDetailPage() {
         </form>
       </ComicModal>
 
-      {/* Finish Match Confirmation Modal */}
       <ComicModal
         open={finishModalOpen}
         title="Finish Match?"
@@ -1199,7 +1177,6 @@ export function MatchDetailPage() {
           </div>
         </div>
       </ComicModal>
-      {/* Delete Match Confirmation Modal */}
       <ComicModal
         open={deleteMatchModalOpen}
         title="Delete Match?"

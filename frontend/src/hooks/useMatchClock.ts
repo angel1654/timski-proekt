@@ -13,8 +13,6 @@ export interface MatchClockState {
   pauseAutoFinishMinutesLeft: number | null;
 }
 
-// Preserves the exact client timestamp when a given server match snapshot was first observed,
-// so remounting cards/spotlights or toggling filter tabs never rewinds a ticking live clock.
 const snapshotFirstSeenMs = new Map<string, number>();
 
 function getSnapshotSyncTime(match: MatchResponse | null): { base: number; atMs: number } {

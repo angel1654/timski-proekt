@@ -62,7 +62,6 @@ export function DashboardPage() {
   const [teams, setTeams] = useState<TeamResponse[]>([]);
   const [matches, setMatches] = useState<MatchResponse[]>([]);
 
-  // My Matches filters & split-pane state
   const [matchFilter, setMatchFilter] = useState<MatchFilter>('ALL');
   const [casualOnly, setCasualOnly] = useState(false);
   const [teamSearch, setTeamSearch] = useState('');
@@ -72,23 +71,19 @@ export function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  // Create Competition state
   const [compName, setCompName] = useState('');
   const [compSport, setCompSport] = useState<SportType>('FUTSAL');
   const [compVisibility, setCompVisibility] = useState<CompetitionVisibility>('PUBLIC');
   const [creatingComp, setCreatingComp] = useState(false);
 
-  // Delete modals
   const [compToDelete, setCompToDelete] = useState<CompetitionResponse | null>(null);
   const [deletingComp, setDeletingComp] = useState(false);
   const [matchToDelete, setMatchToDelete] = useState<MatchResponse | null>(null);
   const [deletingMatch, setDeletingMatch] = useState(false);
 
-  // Create Team state
   const [teamName, setTeamName] = useState('');
   const [creatingTeam, setCreatingTeam] = useState(false);
 
-  // Roster Manager Modal state
   const [rosterTeam, setRosterTeam] = useState<TeamResponse | null>(null);
   const [rosterPlayers, setRosterPlayers] = useState<PlayerResponse[]>([]);
   const [loadingRoster, setLoadingRoster] = useState(false);
@@ -96,7 +91,6 @@ export function DashboardPage() {
   const [shirtNumber, setShirtNumber] = useState('');
   const [addingPlayer, setAddingPlayer] = useState(false);
 
-  // Create Casual Match state
   const [casualModalOpen, setCasualModalOpen] = useState(false);
   const [homeTeamCode, setHomeTeamCode] = useState('');
   const [awayTeamCode, setAwayTeamCode] = useState('');
@@ -330,7 +324,6 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8 pb-14">
-      {/* Header Banner */}
       <section className="comic-card bg-gradient-to-r from-[#34D399] via-[#A7F3D0] to-[#FEF08A] p-6 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -364,7 +357,6 @@ export function DashboardPage() {
 
       {error && <InlineAlert message={error} />}
 
-      {/* Dashboard Tabs */}
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
@@ -410,7 +402,6 @@ export function DashboardPage() {
         <BouncyLoader label="Loading your organizer stats..." />
       ) : activeTab === 'competitions' ? (
         <div className="space-y-6">
-          {/* Create Competition Form */}
           <form
             onSubmit={handleCreateCompetition}
             className="comic-card grid gap-4 bg-[#FFFDF2] p-5 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_auto] lg:items-end"
@@ -555,7 +546,6 @@ export function DashboardPage() {
         </div>
       ) : activeTab === 'teams' ? (
         <div className="space-y-6">
-          {/* Create Team Form */}
           <form
             onSubmit={handleCreateTeam}
             className="comic-card flex flex-col gap-3 bg-[#F0F9FF] p-5 sm:flex-row sm:items-end"
@@ -636,7 +626,6 @@ export function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Status Tabs + Casual Only Toggle + Create Casual Match CTA */}
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               {(['ALL', 'LIVE', 'PAUSED', 'SCHEDULED', 'FINISHED'] as MatchFilter[]).map((status) => (
@@ -686,7 +675,6 @@ export function DashboardPage() {
             </button>
           </div>
 
-          {/* Search Bar by Team Name or Team Code */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1 sm:max-w-md">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 stroke-[2.5] text-slate-500" />
@@ -716,7 +704,6 @@ export function DashboardPage() {
             </span>
           </div>
 
-          {/* Split-Pane Scrollable My Matches Center */}
           {filteredMatches.length === 0 ? (
             <EmptyStickerCard
               icon={<Flame className="h-7 w-7 stroke-[2.5] text-slate-900" />}
@@ -729,7 +716,6 @@ export function DashboardPage() {
             />
           ) : (
             <div className="grid items-start gap-5 md:grid-cols-[340px_1fr] lg:grid-cols-[400px_1fr]">
-              {/* Independently Scrollable Left List */}
               <div className="comic-card bg-[#FFFDF5] p-3">
                 <div className="mb-2.5 flex items-center justify-between px-1">
                   <span className="font-display text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -752,7 +738,6 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              {/* Right Match Spotlight with Live Clock, Highlights & Delete Action */}
               <div className="min-w-0">
                 {selectedMatch && (
                   <MatchSpotlightPanel
@@ -768,7 +753,6 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Team Roster Manager Modal */}
       <ComicModal
         open={Boolean(rosterTeam)}
         title={rosterTeam ? `${rosterTeam.name} Roster` : 'Roster'}
@@ -839,7 +823,6 @@ export function DashboardPage() {
         )}
       </ComicModal>
 
-      {/* Create Casual Match Modal */}
       <ComicModal
         open={casualModalOpen}
         title="Create Casual Match"
@@ -946,7 +929,6 @@ export function DashboardPage() {
         </form>
       </ComicModal>
 
-      {/* Delete Competition Confirmation Modal */}
       <ComicModal
         open={Boolean(compToDelete)}
         title="Delete Competition?"
@@ -979,7 +961,6 @@ export function DashboardPage() {
         )}
       </ComicModal>
 
-      {/* Delete Match Confirmation Modal */}
       <ComicModal
         open={Boolean(matchToDelete)}
         title="Delete Match?"

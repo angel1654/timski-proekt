@@ -59,7 +59,6 @@ public class Match {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    // Nullable at DB level so hibernate ddl-auto=update safely adds columns to existing PostgreSQL tables
     private Integer durationMinutes;
 
     private Long elapsedSeconds = 0L;

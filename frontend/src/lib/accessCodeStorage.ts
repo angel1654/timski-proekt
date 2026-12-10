@@ -7,7 +7,6 @@ export function saveCompetitionAccessCode(competitionId: number | string, code: 
   try {
     sessionStorage.setItem(`${COMP_PREFIX}${competitionId}`, clean);
   } catch {
-    // ignore storage errors in restricted environments
   }
 }
 
@@ -25,7 +24,6 @@ export function saveMatchAccessCode(matchId: number | string, code: string): voi
   try {
     sessionStorage.setItem(`${MATCH_PREFIX}${matchId}`, clean);
   } catch {
-    // ignore
   }
 }
 

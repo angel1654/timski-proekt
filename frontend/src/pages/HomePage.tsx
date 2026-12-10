@@ -129,7 +129,6 @@ export function HomePage() {
     });
   }, [publicMatches, statusFilter, sportFilter, teamSearch]);
 
-  // Always keep a valid match selected (defaults to the first match in the current filter)
   useEffect(() => {
     if (filteredMatches.length === 0) {
       setSelectedMatchId(null);
@@ -181,7 +180,6 @@ export function HomePage() {
 
   return (
     <div className="space-y-10 pb-14">
-      {/* Hero + Join Private Competition Grid */}
       <section className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
         <div className="comic-card relative overflow-hidden bg-gradient-to-br from-[#FFD43B] via-[#FFE57F] to-[#FFF3B0] p-6 sm:p-8">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border-2 border-slate-900 bg-white px-3.5 py-1 text-xs font-extrabold shadow-[2px_2px_0px_0px_#0f172a]">
@@ -212,7 +210,6 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Join Private Competition Card */}
         <div className="comic-card flex flex-col justify-between bg-gradient-to-br from-[#E9D5FF] via-[#F3E8FF] to-[#FEF9C3] p-6">
           <div>
             <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-slate-900 bg-[#A855F7] px-3 py-1 text-xs font-extrabold text-white shadow-[2px_2px_0px_0px_#0f172a]">
@@ -255,7 +252,6 @@ export function HomePage() {
         <BouncyLoader label="Warming up the scoreboard..." />
       ) : (
         <>
-          {/* Live Now Strip */}
           <section aria-labelledby="live-now-heading" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -296,7 +292,6 @@ export function HomePage() {
             )}
           </section>
 
-          {/* Split-Pane Interactive Public Matches Center */}
           <section id="public-matches" aria-labelledby="public-matches-heading" className="space-y-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div className="flex items-center gap-2.5">
@@ -332,7 +327,6 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Secondary Sport Filter & Team Search Strip */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 {SPORT_FILTERS.map((sf) => {
@@ -388,7 +382,6 @@ export function HomePage() {
               />
             ) : (
               <div className="grid items-start gap-5 md:grid-cols-[340px_1fr] lg:grid-cols-[400px_1fr]">
-                {/* Left Column: Independently Scrollable Compact Single-Column Match List */}
                 <div className="comic-card bg-[#FFFDF5] p-3">
                   <div className="mb-2.5 flex items-center justify-between px-1">
                     <span className="font-display text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -411,7 +404,6 @@ export function HomePage() {
                   </div>
                 </div>
 
-                {/* Right Column: Live Match Spotlight Preview */}
                 <div className="min-w-0">
                   {selectedMatch && (
                     <MatchSpotlightPanel
@@ -424,7 +416,6 @@ export function HomePage() {
             )}
           </section>
 
-          {/* Public Competitions Grid */}
           <section id="public-leagues" aria-labelledby="public-leagues-heading" className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">

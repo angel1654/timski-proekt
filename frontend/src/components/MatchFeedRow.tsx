@@ -27,7 +27,6 @@ export function MatchFeedRow({ match, selected, onSelect }: MatchFeedRowProps) {
       onClick={onSelect}
       className={`group w-full cursor-pointer rounded-2xl border-[2.5px] border-slate-900 p-3 text-left transition-all duration-150 ${containerStyle}`}
     >
-      {/* Top badges strip */}
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <SportSticker sport={match.sportType} size="sm" />
@@ -51,7 +50,6 @@ export function MatchFeedRow({ match, selected, onSelect }: MatchFeedRowProps) {
         </span>
       </div>
 
-      {/* Compact Home vs Away rows with score tiles */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -86,7 +84,6 @@ export function MatchFeedRow({ match, selected, onSelect }: MatchFeedRowProps) {
         </div>
       </div>
 
-      {/* Compact Footer */}
       <div className="mt-2.5 flex items-center justify-between gap-2 border-t-2 border-dashed border-slate-900/15 pt-2 text-[11px] font-extrabold text-slate-600">
         <span className="inline-flex min-w-0 items-center gap-1 truncate">
           <Trophy className="h-3 w-3 shrink-0 stroke-[2.5] text-[#CA8A04]" />

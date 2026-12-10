@@ -53,7 +53,6 @@ export function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop nav */}
         <nav className="hidden items-center gap-2.5 md:flex">
           <NavLink to="/" end className={navLinkClass}>
             <Flame className="h-4 w-4 stroke-[2.5] text-[#FF4D6D]" />
@@ -74,7 +73,6 @@ export function Navbar() {
           )}
         </nav>
 
-        {/* Desktop auth area */}
         <div className="hidden items-center gap-2.5 md:flex">
           {isAuthenticated && user ? (
             <>
@@ -120,7 +118,6 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile hamburger */}
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
@@ -131,7 +128,6 @@ export function Navbar() {
         </button>
       </div>
 
-      {/* Mobile drawer */}
       {menuOpen && (
         <div className="border-t-[3px] border-slate-900 bg-white px-4 py-4 md:hidden">
           <div className="flex flex-col gap-2.5">
